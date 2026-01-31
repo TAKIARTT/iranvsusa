@@ -1,578 +1,403 @@
-// Sound Control Panel
-const soundToggle = document.getElementById('soundToggle');
-const volumeSlider = document.getElementById('volumeSlider');
-const soundToggleIcon = soundToggle.querySelector('i');
-
-// Sound toggle functionality
-soundToggle.addEventListener('click', () => {
-    soundSystem.play('click');
-    
-    if (soundToggle.classList.contains('muted')) {
-        // Unmute
-        soundToggle.classList.remove('muted');
-        soundToggleIcon.className = 'fas fa-volume-up';
-        soundSystem.unmute();
-        volumeSlider.value = 30;
-    } else {
-        // Mute
-        soundToggle.classList.add('muted');
-        soundToggleIcon.className = 'fas fa-volume-mute';
-        soundSystem.mute();
-        volumeSlider.value = 0;
-    }
-});
-
-// Volume slider functionality
-volumeSlider.addEventListener('input', (e) => {
-    const volume = e.target.value / 100;
-    soundSystem.setVolume(volume);
-    
-    // Update icon based on volume
-    if (volume === 0) {
-        soundToggleIcon.className = 'fas fa-volume-mute';
-        soundToggle.classList.add('muted');
-    } else if (volume < 0.5) {
-        soundToggleIcon.className = 'fas fa-volume-down';
-        soundToggle.classList.remove('muted');
-    } else {
-        soundToggleIcon.className = 'fas fa-volume-up';
-        soundToggle.classList.remove('muted');
-    }
-});
-
-// Mobile-specific optimizations
-class MobileOptimizer {
-    constructor() {
-        this.isMobile = this.detectMobile();
-        this.touchStartY = 0;
-        this.init();
-    }
-
-    detectMobile() {
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) 
-               || window.innerWidth <= 768;
-    }
-
-    init() {
-        if (this.isMobile) {
-            this.optimizeForMobile();
-        }
-    }
-
-    optimizeForMobile() {
-        // Reduce missile frequency for mobile performance
-        if (window.missileSystem) {
-            const originalCreateMissile = missileSystem.createMissile.bind(missileSystem);
-            missileSystem.createMissile = function() {
-                // Limit missiles on mobile for performance
-                if (this.missiles.length < 3) {
-                    originalCreateMissile();
-                }
-            };
-        }
-
-        // Optimize ambient missile launches
-        setInterval(() => {
-            if (Math.random() > 0.9 && window.missileSystem) { // Less frequent on mobile
-                missileSystem.createMissile();
-            }
-        }, 8000);
-
-        // Add touch gesture support
-        this.addTouchGestures();
-        
-        // Optimize animations for mobile
-        this.optimizeAnimations();
-        
-        // Add mobile-specific event listeners
-        this.addMobileEventListeners();
-    }
-
-    addTouchGestures() {
-        let touchStartX = 0;
-        let touchEndX = 0;
-
-        document.addEventListener('touchstart', (e) => {
-            touchStartX = e.changedTouches[0].screenX;
-            this.touchStartY = e.changedTouches[0].screenY;
-        }, { passive: true });
-
-        document.addEventListener('touchend', (e) => {
-            touchEndX = e.changedTouches[0].screenX;
-            const touchEndY = e.changedTouches[0].screenY;
-            
-            // Detect swipe gestures
-            this.handleSwipe(touchStartX, touchEndX, this.touchStartY, touchEndY);
-        }, { passive: true });
-    }
-
-    handleSwipe(startX, endX, startY, endY) {
-        const deltaX = endX - startX;
-        const deltaY = endY - startY;
-        const minSwipeDistance = 50;
-
-        // Horizontal swipe
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > minSwipeDistance) {
-            if (deltaX > 0) {
-                // Swipe right - could trigger navigation
-                console.log('Swipe right detected');
-            } else {
-                // Swipe left
-                console.log('Swipe left detected');
-            }
-        }
-        
-        // Vertical swipe
-        if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > minSwipeDistance) {
-            if (deltaY > 0) {
-                // Swipe down
-                console.log('Swipe down detected');
-            } else {
-                // Swipe up - could trigger panic action
-                console.log('Swipe up detected');
-                if (window.panicButton) {
-                    panicButton.click();
-                }
-            }
-        }
-    }
-
-    optimizeAnimations() {
-        // Reduce animation complexity on mobile
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            document.body.classList.add('reduced-motion');
-        }
-
-        // Add performance monitoring
-        this.monitorPerformance();
-    }
-
-    monitorPerformance() {
-        let frameCount = 0;
-        let lastTime = performance.now();
-
-        const checkPerformance = () => {
-            frameCount++;
-            const currentTime = performance.now();
-            
-            if (currentTime - lastTime >= 1000) {
-                const fps = frameCount;
-                frameCount = 0;
-                lastTime = currentTime;
-
-                // Reduce effects if performance is poor
-                if (fps < 30) {
-                    document.body.classList.add('low-performance');
-                } else {
-                    document.body.classList.remove('low-performance');
-                }
-            }
-
-            requestAnimationFrame(checkPerformance);
-        };
-
-        requestAnimationFrame(checkPerformance);
-    }
-
-    addMobileEventListeners() {
-        // Prevent zoom on double tap for buttons
-        document.querySelectorAll('button').forEach(button => {
-            button.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                button.click();
-            }, { passive: false });
-        });
-
-        // Add haptic feedback if available
-        if ('vibrate' in navigator) {
-            document.querySelectorAll('button, .nav-link').forEach(element => {
-                element.addEventListener('click', () => {
-                    navigator.vibrate(10); // Light vibration
-                });
-            });
-        }
-
-        // Optimize scroll performance
-        let ticking = false;
-        const updateScroll = () => {
-            if (!ticking) {
-                requestAnimationFrame(() => {
-                    // Handle scroll-based animations
-                    ticking = false;
-                });
-                ticking = true;
-            }
-        };
-
-        window.addEventListener('scroll', updateScroll, { passive: true });
-    }
-}
-
-// Initialize mobile optimizer
-const mobileOptimizer = new MobileOptimizer();
-
 // DOM Elements
-const panicButton = document.getElementById('panicButton');
-const missileContainer = document.getElementById('missileContainer');
-const hamburger = document.querySelector('.hamburger');
-const navMenu = document.querySelector('.nav-menu');
-const navLinks = document.querySelectorAll('.nav-link');
-const faqItems = document.querySelectorAll('.faq-item');
+const explodeBtn = document.getElementById('explodeBtn');
+const buyBtn = document.getElementById('buyBtn');
+const mainBuyBtn = document.getElementById('mainBuyBtn');
+const copyBtn = document.getElementById('copyBtn');
+const contractAddr = document.getElementById('contractAddr');
+const copySuccess = document.getElementById('copySuccess');
 const statNumbers = document.querySelectorAll('.stat-number');
-const buyButton = document.getElementById('buyButton');
-const copyContract = document.getElementById('copyContract');
-const contractAddress = document.getElementById('contractAddress');
-const copyFeedback = document.getElementById('copyFeedback');
 
-// Mobile Navigation Toggle
-hamburger.addEventListener('click', () => {
-    hamburger.classList.toggle('active');
-    navMenu.classList.toggle('active');
-});
-
-// Close mobile menu when clicking on a link
-navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        hamburger.classList.remove('active');
-        navMenu.classList.remove('active');
-    });
-});
-
-// Smooth scrolling for navigation links
-navLinks.forEach(link => {
-    link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const targetId = link.getAttribute('href');
-        const targetSection = document.querySelector(targetId);
-        
-        if (targetSection) {
-            const offsetTop = targetSection.offsetTop - 70;
-            window.scrollTo({
-                top: offsetTop,
-                behavior: 'smooth'
-            });
-        }
-    });
-});
-
-// FAQ Accordion
-faqItems.forEach(item => {
-    const question = item.querySelector('.faq-question');
-    
-    question.addEventListener('click', () => {
-        // Close other FAQ items
-        faqItems.forEach(otherItem => {
-            if (otherItem !== item && otherItem.classList.contains('active')) {
-                otherItem.classList.remove('active');
-            }
-        });
-        
-        // Toggle current FAQ item
-        item.classList.toggle('active');
-    });
-});
-
-// Animated Counter for Stats
-function animateCounter(element, target, duration = 2000) {
-    let start = 0;
-    const increment = target / (duration / 16);
-    
-    const updateCounter = () => {
-        start += increment;
-        
-        if (start < target) {
-            element.textContent = Math.floor(start).toLocaleString();
-            requestAnimationFrame(updateCounter);
-        } else {
-            element.textContent = target.toLocaleString();
-        }
-    };
-    
-    updateCounter();
-}
-
-// Intersection Observer for stat animations
-const observerOptions = {
-    threshold: 0.5,
-    rootMargin: '0px 0px -100px 0px'
-};
-
-const statObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting && !entry.target.classList.contains('animated')) {
-            const target = parseInt(entry.target.getAttribute('data-target'));
-            animateCounter(entry.target, target);
-            entry.target.classList.add('animated');
-        }
-    });
-}, observerOptions);
-
-statNumbers.forEach(stat => {
-    statObserver.observe(stat);
-});
-
-// Missile Animation System
-class MissileSystem {
+// Sound System
+class SoundSystem {
     constructor() {
-        this.missiles = [];
-        this.isLaunching = false;
+        this.audioContext = null;
+        this.sounds = {};
+        this.initAudio();
     }
 
-    createMissile() {
-        const missile = document.createElement('div');
-        missile.className = 'missile';
+    initAudio() {
+        try {
+            window.AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.audioContext = new AudioContext();
+            this.createSounds();
+        } catch (e) {
+            console.log('Audio not supported');
+        }
+    }
+
+    createSounds() {
+        // Explosion sound (from original)
+        this.sounds.explosion = () => {
+            if (!this.audioContext) return;
+            
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(100, this.audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.5);
+            
+            gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.5);
+            
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.5);
+        };
+
+        // Missile sound (from original)
+        this.sounds.missile = () => {
+            if (!this.audioContext) return;
+            
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(800, this.audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(200, this.audioContext.currentTime + 0.3);
+            
+            gainNode.gain.setValueAtTime(0.2, this.audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+            
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.3);
+        };
+
+        // Click sound
+        this.sounds.click = () => {
+            if (!this.audioContext) return;
+            
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(1000, this.audioContext.currentTime);
+            gainNode.gain.setValueAtTime(0.1, this.audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.1);
+            
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.1);
+        };
+
+        // Victory sound (from original)
+        this.sounds.victory = () => {
+            if (!this.audioContext) return;
+            
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(523.25, this.audioContext.currentTime); // C5
+            oscillator.frequency.setValueAtTime(659.25, this.audioContext.currentTime + 0.1); // E5
+            oscillator.frequency.setValueAtTime(783.99, this.audioContext.currentTime + 0.2); // G5
+            
+            gainNode.gain.setValueAtTime(0.2, this.audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+            
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.3);
+        };
+
+        // Success sound
+        this.sounds.success = () => {
+            if (!this.audioContext) return;
+            
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(523.25, this.audioContext.currentTime);
+            oscillator.frequency.setValueAtTime(659.25, this.audioContext.currentTime + 0.1);
+            oscillator.frequency.setValueAtTime(783.99, this.audioContext.currentTime + 0.2);
+            
+            gainNode.gain.setValueAtTime(0.2, this.audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+            
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.3);
+        };
+    }
+
+    play(soundName) {
+        if (this.sounds[soundName]) {
+            this.sounds[soundName]();
+        }
+    }
+}
+
+// Effects System (from original)
+class EffectsSystem {
+    constructor() {
+        this.explosionCount = 0;
+        this.missileCount = 0;
+    }
+
+    createExplosion(x, y) {
+        const explosion = document.createElement('div');
+        explosion.className = 'explosion';
+        explosion.style.left = x + 'px';
+        explosion.style.top = y + 'px';
         
-        // Random starting position at the top
-        const startX = Math.random() * window.innerWidth;
+        document.body.appendChild(explosion);
+        
+        setTimeout(() => {
+            explosion.remove();
+        }, 1000);
+        
+        this.explosionCount++;
+    }
+
+    createMissile(side) {
+        const missile = document.createElement('div');
+        missile.className = `missile ${side}-missile`;
+        missile.textContent = side === 'usa' ? '🚀' : '💥';
+        
+        const startX = side === 'usa' ? Math.random() * window.innerWidth * 0.3 : window.innerWidth * 0.7 + Math.random() * window.innerWidth * 0.3;
         missile.style.left = startX + 'px';
         missile.style.top = '-100px';
         
-        // Random rotation and animation duration
-        const rotation = Math.random() * 360;
-        const duration = 2000 + Math.random() * 2000;
-        missile.style.transform = `rotate(${rotation}deg)`;
-        missile.style.animationDuration = duration + 'ms';
+        document.body.appendChild(missile);
         
-        missileContainer.appendChild(missile);
-        this.missiles.push(missile);
-        
-        // Play missile launch sound
-        soundSystem.play('missile');
-        
-        // Remove missile after animation and play explosion
         setTimeout(() => {
-            soundSystem.play('explosion');
             missile.remove();
-            this.missiles = this.missiles.filter(m => m !== missile);
-        }, duration);
+            const endX = parseFloat(missile.style.left);
+            const endY = window.innerHeight - 100;
+            this.createExplosion(endX, endY);
+        }, 3000);
+        
+        this.missileCount++;
     }
 
-    launchMultiple(count = 5) {
-        if (this.isLaunching) return;
-        
-        this.isLaunching = true;
-        
-        for (let i = 0; i < count; i++) {
+    createMultipleExplosions() {
+        for (let i = 0; i < 10; i++) {
             setTimeout(() => {
-                this.createMissile();
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                this.createExplosion(x, y);
+                soundSystem.play('explosion');
+            }, i * 100);
+        }
+    }
+
+    launchWar() {
+        // Launch multiple missiles (from original)
+        for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+                const side = Math.random() > 0.5 ? 'usa' : 'iran';
+                this.createMissile(side);
+                soundSystem.play('missile');
             }, i * 200);
         }
         
+        // Create random explosions (from original)
+        for (let i = 0; i < 8; i++) {
+            setTimeout(() => {
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                this.createExplosion(x, y);
+                soundSystem.play('explosion');
+            }, i * 300);
+        }
+        
+        // Screen shake effect
+        document.body.classList.add('shake');
         setTimeout(() => {
-            this.isLaunching = false;
-        }, count * 200);
+            document.body.classList.remove('shake');
+        }, 1000);
     }
 
-    launchContinuous(duration = 3000) {
-        const startTime = Date.now();
-        const interval = setInterval(() => {
-            if (Date.now() - startTime >= duration) {
-                clearInterval(interval);
-                return;
-            }
-            this.createMissile();
-        }, 300);
+    screenShake() {
+        document.body.classList.add('shake');
+        setTimeout(() => {
+            document.body.classList.remove('shake');
+        }, 500);
+    }
+
+    celebrate() {
+        for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight * 0.5;
+                this.createExplosion(x, y);
+                soundSystem.play('victory');
+            }, i * 200);
+        }
     }
 }
 
-const missileSystem = new MissileSystem();
+// Initialize systems
+const soundSystem = new SoundSystem();
+const effectsSystem = new EffectsSystem();
 
-// Panic Button Functionality
-panicButton.addEventListener('click', function() {
-    // Play panic sound
-    soundSystem.play('panic');
+// Counter Animation
+function animateCounter(element, target) {
+    const duration = 2000;
+    const step = target / (duration / 16);
+    let current = 0;
     
-    // Add button animation
+    const timer = setInterval(() => {
+        current += step;
+        if (current >= target) {
+            current = target;
+            clearInterval(timer);
+        }
+        element.textContent = Math.floor(current).toLocaleString();
+    }, 16);
+}
+
+// Initialize counters
+statNumbers.forEach(stat => {
+    const target = parseInt(stat.getAttribute('data-count'));
+    animateCounter(stat, target);
+});
+
+// Explode Button
+explodeBtn.addEventListener('click', function() {
+    soundSystem.play('explosion');
+    
+    // Button animation
     this.style.transform = 'scale(0.95)';
     setTimeout(() => {
         this.style.transform = '';
     }, 100);
     
-    // Launch missiles
-    missileSystem.launchMultiple(8);
+    // Launch war with original effects
+    effectsSystem.launchWar();
     
-    // Screen shake effect
-    document.body.classList.add('panic-shake');
-    setTimeout(() => {
-        document.body.classList.remove('panic-shake');
-    }, 500);
-    
-    // Update stats randomly
+    // Update stats
     updateRandomStats();
+    
+    // Play victory sound after war
+    setTimeout(() => {
+        soundSystem.play('victory');
+    }, 2000);
 });
 
-// Buy Button Functionality
-buyButton.addEventListener('click', function() {
-    // Play success sound
-    soundSystem.play('click');
+// Buy Buttons
+function handleBuyClick() {
+    soundSystem.play('success');
     
-    // Add button animation
+    // Button animation
     this.style.transform = 'scale(0.95)';
     setTimeout(() => {
         this.style.transform = '';
     }, 100);
     
-    // Open PumpFun in new tab
-    const pumpFunUrl = `https://pump.fun/coin/${contractAddress.textContent}`;
+    // Open PumpFun
+    const pumpFunUrl = `https://pump.fun/coin/${contractAddr.textContent}`;
     window.open(pumpFunUrl, '_blank');
-});
+    
+    // Celebrate
+    effectsSystem.celebrate();
+}
 
-// Copy Contract Address Functionality
-copyContract.addEventListener('click', async function() {
+buyBtn.addEventListener('click', handleBuyClick);
+mainBuyBtn.addEventListener('click', handleBuyClick);
+
+// Copy Contract
+copyBtn.addEventListener('click', async function() {
     try {
-        // Copy to clipboard
-        await navigator.clipboard.writeText(contractAddress.textContent);
+        await navigator.clipboard.writeText(contractAddr.textContent);
         
-        // Show feedback
-        copyFeedback.classList.add('show');
-        
-        // Play success sound
+        copySuccess.classList.add('show');
         soundSystem.play('click');
         
-        // Hide feedback after 2 seconds
         setTimeout(() => {
-            copyFeedback.classList.remove('show');
+            copySuccess.classList.remove('show');
         }, 2000);
         
-        console.log('Contract address copied to clipboard');
+        // Small celebration
+        effectsSystem.createExplosion(
+            this.getBoundingClientRect().left + 17,
+            this.getBoundingClientRect().top - 20
+        );
     } catch (err) {
-        console.error('Failed to copy contract address:', err);
+        console.error('Copy failed:', err);
         
-        // Fallback for older browsers
+        // Fallback
         const textArea = document.createElement('textarea');
-        textArea.value = contractAddress.textContent;
+        textArea.value = contractAddr.textContent;
         document.body.appendChild(textArea);
         textArea.select();
         document.execCommand('copy');
         document.body.removeChild(textArea);
         
-        // Show feedback
-        copyFeedback.classList.add('show');
+        copySuccess.classList.add('show');
         setTimeout(() => {
-            copyFeedback.classList.remove('show');
+            copySuccess.classList.remove('show');
         }, 2000);
     }
 });
 
-// Screen shake CSS
-const shakeStyle = document.createElement('style');
-shakeStyle.textContent = `
-    @keyframes panic-shake {
-        0%, 100% { transform: translateX(0); }
-        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-        20%, 40%, 60%, 80% { transform: translateX(5px); }
-    }
-    
-    .panic-shake {
-        animation: panic-shake 0.5s ease-in-out;
-    }
-`;
-document.head.appendChild(shakeStyle);
-
-// Update random stats
+// Update Random Stats
 function updateRandomStats() {
     statNumbers.forEach(stat => {
-        const currentValue = parseInt(stat.textContent.replace(/,/g, ''));
-        const increment = Math.floor(Math.random() * 10) + 1;
-        const newValue = currentValue + increment;
-        stat.textContent = newValue.toLocaleString();
+        const current = parseInt(stat.textContent.replace(/,/g, ''));
+        const increase = Math.floor(Math.random() * 100) + 10;
+        const newValue = current + increase;
+        animateCounter(stat, newValue);
     });
 }
 
-// Navbar scroll effect
-window.addEventListener('scroll', () => {
-    const navbar = document.querySelector('.navbar');
-    if (window.scrollY > 100) {
-        navbar.style.background = 'rgba(10, 10, 10, 0.98)';
-        navbar.style.backdropFilter = 'blur(15px)';
-    } else {
-        navbar.style.background = 'rgba(10, 10, 10, 0.95)';
-        navbar.style.backdropFilter = 'blur(10px)';
-    }
-});
-
-// Parallax effect for hero section
-window.addEventListener('scroll', () => {
-    const scrolled = window.pageYOffset;
-    const heroBg = document.querySelector('.hero-bg');
-    const radarSweep = document.querySelector('.radar-sweep');
-    
-    if (heroBg) {
-        heroBg.style.transform = `translateY(${scrolled * 0.5}px)`;
-    }
-    
-    if (radarSweep) {
-        radarSweep.style.transform = `translate(-50%, -50%) rotate(${scrolled * 0.1}deg)`;
-    }
-});
-
-// Add floating animation to cards
-const cards = document.querySelectorAll('.step-card, .utility-card');
-cards.forEach((card, index) => {
-    card.style.animationDelay = `${index * 0.1}s`;
-    card.style.animation = 'float-up 0.6s ease-out forwards';
-    card.style.opacity = '0';
-    card.style.transform = 'translateY(30px)';
-});
-
-// Float up animation
-const floatStyle = document.createElement('style');
-floatStyle.textContent = `
-    @keyframes float-up {
-        to {
-            opacity: 1;
-            transform: translateY(0);
+// Smooth Scrolling
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+            target.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
         }
-    }
-`;
-document.head.appendChild(floatStyle);
+    });
+});
 
-// Intersection Observer for card animations
-const cardObserver = new IntersectionObserver((entries) => {
+// Intersection Observer for animations
+const observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -50px 0px'
+};
+
+const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
-            entry.target.style.animation = 'float-up 0.6s ease-out forwards';
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
         }
     });
-}, { threshold: 0.1 });
+}, observerOptions);
 
-cards.forEach(card => {
-    cardObserver.observe(card);
+// Observe elements
+document.querySelectorAll('.about-card, .token-item, .step').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(30px)';
+    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    observer.observe(el);
 });
 
-// Typing effect for hero title
-function typeWriter(element, text, speed = 100) {
-    let i = 0;
-    element.textContent = '';
-    
-    function type() {
-        if (i < text.length) {
-            element.textContent += text.charAt(i);
-            i++;
-            setTimeout(type, speed);
-        }
-    }
-    
-    type();
-}
-
-// Initialize typing effect when page loads
-window.addEventListener('load', () => {
-    const titleMain = document.querySelector('.title-main');
-    if (titleMain) {
-        const originalText = titleMain.textContent;
-        typeWriter(titleMain, originalText, 150);
-    }
-    
-    // Start occasional missile launches for ambiance
+// Ambient Effects
+function startAmbientEffects() {
     setInterval(() => {
-        if (Math.random() > 0.7) {
-            missileSystem.createMissile();
+        if (Math.random() > 0.8) {
+            const x = Math.random() * window.innerWidth;
+            const y = Math.random() * window.innerHeight;
+            effectsSystem.createExplosion(x, y);
+            soundSystem.play('explosion');
         }
     }, 5000);
-});
+}
 
-// Easter egg: Konami code for missile party
+// Easter Egg: Konami Code
 let konamiCode = [];
 const konamiPattern = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -580,97 +405,48 @@ document.addEventListener('keydown', (e) => {
     konamiCode.push(e.key);
     konamiCode = konamiCode.slice(-10);
     
-    if (JSON.stringify(konamiCode) === JSON.stringify(konamiPattern)) {
-        // Easter egg activated!
-        missileSystem.launchContinuous(10000);
-        document.body.classList.add('panic-mode');
-        
-        // Add panic mode styles
-        const panicModeStyle = document.createElement('style');
-        panicModeStyle.textContent = `
-            .panic-mode {
-                animation: panic-mode-bg 0.5s infinite alternate;
-            }
-            
-            @keyframes panic-mode-bg {
-                from { background: #0a0a0a; }
-                to { background: #1a0a0a; }
-            }
-        `;
-        document.head.appendChild(panicModeStyle);
-        
-        setTimeout(() => {
-            document.body.classList.remove('panic-mode');
-        }, 10000);
+    if (konamiCode.join(',') === konamiPattern.join(',')) {
+        activateNuclearMode();
     }
 });
 
-// Add hover sound effect (placeholder for actual audio)
-function playHoverSound() {
-    // In a real implementation, you would play an actual sound file here
-    console.log('Hover sound played');
+function activateNuclearMode() {
+    console.log('NUCLEAR MODE ACTIVATED!');
+    
+    // Massive explosion
+    for (let i = 0; i < 50; i++) {
+        setTimeout(() => {
+            const x = Math.random() * window.innerWidth;
+            const y = Math.random() * window.innerHeight;
+            effectsSystem.createExplosion(x, y);
+            soundSystem.play('explosion');
+        }, i * 50);
+    }
+    
+    // Screen effects
+    document.body.style.animation = 'screenShake 2s ease-in-out';
+    setTimeout(() => {
+        document.body.style.animation = '';
+    }, 2000);
+    
+    // Update stats massively
+    statNumbers.forEach(stat => {
+        const current = parseInt(stat.textContent.replace(/,/g, ''));
+        const newValue = current + 10000;
+        animateCounter(stat, newValue);
+    });
 }
 
-// Add hover sound to interactive elements
-const interactiveElements = document.querySelectorAll('button, a, .card');
-interactiveElements.forEach(element => {
-    element.addEventListener('mouseenter', playHoverSound);
-});
-
-// Performance optimization: Debounce scroll events
-function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-}
-
-// Debounced scroll handlers
-const debouncedScrollHandler = debounce(() => {
-    // Scroll-based animations here
-}, 10);
-
-window.addEventListener('scroll', debouncedScrollHandler);
-
-// Add click sounds to buttons and links
-document.addEventListener('DOMContentLoaded', () => {
-    // Add click sound to all buttons
-    const buttons = document.querySelectorAll('button');
-    buttons.forEach(button => {
-        button.addEventListener('click', () => {
-            soundSystem.play('click');
-        });
-    });
-    
-    // Add click sound to navigation links
-    const navLinks = document.querySelectorAll('.nav-link, .social-link');
-    navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            soundSystem.play('click');
-        });
-    });
-    
-    // Add hover sound to cards (subtle radar beep)
-    const cards = document.querySelectorAll('.step-card, .utility-card');
-    cards.forEach(card => {
-        card.addEventListener('mouseenter', () => {
-            soundSystem.play('radar');
-        });
-    });
-    
-    // Play ambient radar sound periodically
-    setInterval(() => {
-        if (Math.random() > 0.8) {
-            soundSystem.play('radar');
+// Mobile touch support
+if ('ontouchstart' in window) {
+    document.addEventListener('touchstart', function() {
+        if (soundSystem.audioContext && soundSystem.audioContext.state === 'suspended') {
+            soundSystem.audioContext.resume();
         }
-    }, 8000);
-    
-    console.log('WWIII Meme Coin loaded successfully!');
-    console.log('Press the panic button to spread chaos!');
-    console.log('Hint: Try the Konami code for a missile party...');
-});
+    }, { once: true });
+}
+
+// Start ambient effects
+startAmbientEffects();
+
+console.log('IRANVSUSA Meme Coin Loaded! 💣🚀');
